@@ -1,0 +1,51 @@
+
+name: Extract SERVICE CENTRALE DELUX AI
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download repository
+        uses: actions/checkout@v4
+
+      - name: Find and extract project ZIP
+        shell: bash
+        run: |
+          echo "Searching for project ZIP..."
+          ZIP_FILE=$(find . -maxdepth 1 -type f -iname '*.zip' | head -n 1)
+
+          if [ -z "$ZIP_FILE" ]; then
+            echo "ERROR: No ZIP file found in repository root."
+            find . -maxdepth 2 -type f
+            exit 1
+          fi
+
+          echo "Found: $ZIP_FILE"
+          mkdir -p extracted_project
+          unzip -o "$ZIP_FILE" -d extracted_project
+
+          ROOT=$(find extracted_project -mindepth 1 -maxdepth 1 -type d | head -n 1)
+
+          if [ -n "$ROOT" ]; then
+            cp -a "$ROOT"/. .
+          else
+            cp -a extracted_project/. .
+          fi
+
+          rm -rf extracted_project
+          rm -f "$ZIP_FILE"
+
+      - name: Save extracted project
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Extract SERVICE CENTRALE DELUX AI project" || echo "No changes to commit"
+          git push
